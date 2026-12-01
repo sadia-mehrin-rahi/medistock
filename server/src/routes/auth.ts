@@ -1,11 +1,32 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, signToken } from "../middleware/auth";
 import { AppError, asyncHandler } from "../utils/http";
 
 const router = Router();
+
+// Brute-force protection: 5 failed logins per IP every 15 minutes.
+// Successful logins don't count, so a user who types the right password isn't blocked.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many failed login attempts. Try again in 15 minutes." },
+});
+
+// Stops one IP from creating accounts in bulk.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many accounts created from this network. Try again later." },
+});
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -22,6 +43,7 @@ const publicUser = { id: true, name: true, email: true, role: true } as const;
 
 router.post(
   "/register",
+  registerLimiter,
   asyncHandler(async (req, res) => {
     const body = registerSchema.parse(req.body);
     const passwordHash = await bcrypt.hash(body.password, 10);
@@ -44,6 +66,7 @@ router.post(
 
 router.post(
   "/login",
+  loginLimiter,
   asyncHandler(async (req, res) => {
     const body = loginSchema.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: body.email } });

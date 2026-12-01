@@ -7,6 +7,12 @@ Content-Type: application/json
 
 { "email": "admin@medistock.local", "password": "admin1234" }
 
+### Wrong password (run 6 times, the 6th should be 429)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@medistock.local", "password": "wrongpass" }
+
 ### Fix batch number
 PATCH {{base}}/stock/batches/1
 Authorization: Bearer {{login.response.body.token}}

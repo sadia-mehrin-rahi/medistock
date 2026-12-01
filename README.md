@@ -16,6 +16,7 @@ A medicine inventory system for a hospital pharmacy. It tracks medicines by batc
 - Monthly received-vs-dispensed chart and a CSV stock report.
 - Admins can correct a batch number or expiry date; every correction is logged with the old value, new value and reason.
 - Admins can remove damaged, lost or missing stock through a stock adjustment with a fixed reason, kept in the same history.
+- Login is rate-limited (5 failed attempts per IP per 15 minutes) to slow down password guessing.
 
 ## Run it locally
 
