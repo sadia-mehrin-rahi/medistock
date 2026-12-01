@@ -9,6 +9,10 @@ import { errorHandler, notFound } from "./middleware/error";
 
 export const app = express();
 
+// On Render (and most hosts) requests come through a proxy. Without this,
+// the rate limiter would see every user as the same IP.
+app.set("trust proxy", 1);
+
 app.use(cors({ origin: env.CLIENT_ORIGIN, exposedHeaders: ["Content-Disposition"] }));
 app.use(express.json({ limit: "100kb" }));
 
