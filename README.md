@@ -2,6 +2,10 @@
 
 A medicine inventory system for a hospital pharmacy. It tracks medicines by batch and expiry date, dispenses stock first-expiry-first-out, warns about low stock and expiring batches, and reports monthly usage.
 
+**Live demo:** [medistock-pharma.vercel.app](https://medistock-pharma.vercel.app)
+
+Log in with `admin@medistock.local` / `admin1234`. The free server sleeps when idle, so the first load can take up to a minute.
+
 **Stack:** React, TypeScript, Vite, Redux Toolkit + RTK Query, Recharts · Express, Prisma, PostgreSQL (Docker), JWT, Zod
 
 ## Features
