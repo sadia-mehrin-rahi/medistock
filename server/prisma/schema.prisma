@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PHARMACIST
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+model User {
+  id           Int               @id @default(autoincrement())
+  name         String
+  email        String            @unique
+  passwordHash String
+  role         Role              @default(PHARMACIST)
+  createdAt    DateTime          @default(now())
+  movements    StockMovement[]
+  corrections  BatchCorrection[]
+}
+
+model Medicine {
+  id           Int             @id @default(autoincrement())
+  name         String          @unique
+  genericName  String
+  category     String
+  unit         String          @default("tablet")
+  reorderLevel Int             @default(50)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  batches      Batch[]
+  movements    StockMovement[]
+
+  @@index([category])
+}
+
+model Batch {
+  id          Int               @id @default(autoincrement())
+  medicineId  Int
+  medicine    Medicine          @relation(fields: [medicineId], references: [id])
+  batchNo     String
+  quantity    Int
+  expiryDate  DateTime
+  receivedAt  DateTime          @default(now())
+  movements   StockMovement[]
+  corrections BatchCorrection[]
+
+  @@unique([medicineId, batchNo])
+  @@index([expiryDate])
+}
+
+model StockMovement {
+  id         Int          @id @default(autoincrement())
+  type       MovementType
+  quantity   Int
+  note       String?
+  medicineId Int
+  medicine   Medicine     @relation(fields: [medicineId], references: [id])
+  batchId    Int
+  batch      Batch        @relation(fields: [batchId], references: [id])
+  userId     Int
+  user       User         @relation(fields: [userId], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@index([medicineId, createdAt])
+  @@index([type, createdAt])
+}
+
+// Log of every change to a batch's number or expiry date: who, when, old value, new value, why.
+model BatchCorrection {
+  id        Int      @id @default(autoincrement())
+  batchId   Int
+  batch     Batch    @relation(fields: [batchId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  field     String
+  oldValue  String
+  newValue  String
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([batchId, createdAt])
+}

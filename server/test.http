@@ -1,0 +1,68 @@
+@base = http://localhost:4000/api
+
+### Admin login
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@medistock.local", "password": "admin1234" }
+
+### Fix batch number
+PATCH {{base}}/stock/batches/1
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "batchNo": "B1000-FIXED", "reason": "Typo when receiving stock" }
+
+### Should fail: no reason (400)
+PATCH {{base}}/stock/batches/1
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "batchNo": "B1000-AGAIN" }
+
+### Pharmacist login
+# @name pharma
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "pharmacist@medistock.local", "password": "pharma1234" }
+
+### Should fail: pharmacist (403)
+PATCH {{base}}/stock/batches/1
+Authorization: Bearer {{pharma.response.body.token}}
+Content-Type: application/json
+
+{ "batchNo": "B1000-X", "reason": "Trying without permission" }
+
+### Adjust: 5 damaged
+POST {{base}}/stock/adjust
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "batchId": 1, "quantity": 5, "reason": "DAMAGED", "note": "Strip torn" }
+
+### Should fail: too many (409)
+POST {{base}}/stock/adjust
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "batchId": 1, "quantity": 999999, "reason": "LOST" }
+
+### Should fail: wrong reason (400)
+POST {{base}}/stock/adjust
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "batchId": 1, "quantity": 1, "reason": "STOLEN" }
+
+### Should fail: pharmacist (403)
+POST {{base}}/stock/adjust
+Authorization: Bearer {{pharma.response.body.token}}
+Content-Type: application/json
+
+{ "batchId": 1, "quantity": 1, "reason": "LOST" }
+
+### Check history
+GET {{base}}/stock/movements?type=ADJUST
+Authorization: Bearer {{login.response.body.token}}
