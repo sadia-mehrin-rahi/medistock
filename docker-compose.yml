@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: medistock-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medistock
+      POSTGRES_PASSWORD: medistock
+      POSTGRES_DB: medistock
+    ports:
+      - "5433:5432"
+    volumes:
+      - medistock-data:/var/lib/postgresql/data
+
+volumes:
+  medistock-data:
